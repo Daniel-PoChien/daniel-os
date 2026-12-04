@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="UC Davis 機器學習課程的繁體中文逐題練習與複習。">
+  <title>Test Me · Machine Learning</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../" target="_top"><span aria-hidden="true">∴</span> Daniel OS</a>
+    <span>UC DAVIS <span aria-hidden="true">/</span> FALL 2026</span>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">機器學習複習</p>
+        <h1 id="title" lang="en">Test Me.<br><em>Machine Learning</em></h1>
+        <p>一次練一題。看完解析，再繼續。</p>
+      </div>
+      <div class="diagram" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </section>
+    <div class="workspace">
+      <section class="practice" aria-labelledby="practice-title">
+        <div class="status">
+          <h2 id="practice-title">練習</h2>
+          <span id="overall"></span>
+        </div>
+        <progress id="progress" aria-label="整體練習進度"></progress>
+        <div id="modes" class="modes">
+          <button type="button" data-mode="all">全課練習</button>
+          <button type="button" data-mode="midterm">期中複習</button>
+          <button type="button" data-mode="missed">重練錯題</button>
+        </div>
+        <div id="card" class="card"></div>
+      </section>
+      <aside aria-labelledby="syllabus-title">
+        <div class="syllabus-head">
+          <h2 id="syllabus-title">課程單元</h2>
+          <span id="unit-count"></span>
+        </div>
+        <div id="topics" class="topics"></div>
+        <p class="calendar-note">11/10 期中考 · 11/26 感恩節停課</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
