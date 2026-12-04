@@ -1,5 +1,7 @@
 import {topics} from './questions.mjs';
 import {midterm} from './midterm.mjs';
+import {englishQuestions, englishRecaps} from './english.mjs';
+import {copy} from './interface.mjs';
 
 const $ = selector => document.querySelector(selector);
 const examQuestions = midterm.map(question => ({
@@ -11,6 +13,11 @@ const questions = [
 ];
 const byId = new Map(questions.map(question => [question.id, question]));
 const key = 'daniel-os-ml-quiz-v1';
+const languageKey = 'daniel-os-ml-quiz-language';
+let language = 'en';
+try {
+  if (localStorage.getItem(languageKey) === 'zh-Hant') language = 'zh-Hant';
+} catch { /* English remains the default when storage is unavailable. */ }
 const choices = ['A', 'B', 'C'];
 const escapeHtml = text => text.replace(/[&<>]/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'}[char]));
 const modes = new Set(['all', 'midterm', 'missed', ...topics.map(topic => String(topic.id))]);
@@ -73,33 +80,59 @@ function next() {
   render(true);
 }
 
+function localizedQuestion(question) {
+  if (language === 'zh-Hant') return question;
+  const {prompt, correct, distractors, explanation} = englishQuestions[question.id];
+  let distractorIndex = 0;
+  const options = question.options.map(option =>
+    option === question.correct ? correct : distractors[distractorIndex++]);
+  return {...question, prompt, correct, options, explanation};
+}
+
 function render(moveFocus = false) {
   const {answer: selected, index, queue, records, mode} = state;
   const question = byId.get(queue[index]);
+  const ui = copy[language];
+  const isEnglish = language === 'en';
   const completed = Object.keys(records).length;
   const missed = Object.values(records).filter(result => result === 'wrong').length;
-  $('#overall').textContent = `已練習 ${completed} / ${questions.length}`;
+  document.documentElement.lang = language;
+  for (const [selector, text] of [
+    ['#course', ui.course], ['#eyebrow', ui.eyebrow], ['#tagline', ui.tagline],
+    ['#practice-title', ui.practice], ['#syllabus-title', ui.syllabus],
+    ['.calendar-note', ui.calendar], ['#overall', ui.overall(completed, questions.length)],
+    ['#unit-count', ui.units(topics.length)]
+  ]) $(selector).textContent = text;
+  $('.language').querySelectorAll('button').forEach(button =>
+    button.setAttribute('aria-pressed', String(button.dataset.language === language)));
+  $('#progress').setAttribute('aria-label', ui.progress);
   $('#progress').max = questions.length;
   $('#progress').value = completed;
-  $('#modes').querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === mode));
-  $('#unit-count').textContent = `${topics.length} 個單元`;
+  $('#modes').querySelectorAll('button').forEach(button => {
+    button.textContent = ui[button.dataset.mode];
+    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  });
   $('#topics').innerHTML = topics.map(topic => {
     const unitQuestions = questions.filter(item => item.topic.id === topic.id);
     const done = unitQuestions.filter(item => records[item.id]).length;
+    const heading = isEnglish ? topic.english : topic.title;
+    const subtitle = isEnglish ? ui.dates(topic.date) : `${topic.date} · ${topic.english}`;
     return `<button type="button" class="topic" data-mode="${topic.id}" aria-current="${mode === String(topic.id)}">
-      <strong>${topic.title}</strong><span>${done}/${unitQuestions.length}</span><small>${topic.date} · ${topic.english}</small>
+      <strong>${escapeHtml(heading)}</strong><span>${done}/${unitQuestions.length}</span><small>${escapeHtml(subtitle)}</small>
     </button>`;
   }).join('');
   const card = $('#card');
   if (!question) {
-    const title = mode === 'missed' && queue.length === 0 ? '目前沒有錯題' : '這輪練習完成';
-    card.innerHTML = `<h3 tabindex="-1">${title}</h3><p>已練習 ${completed} 題，${missed} 題待複習。</p>
-      <div class="actions"><button type="button" class="primary" data-mode="${missed ? 'missed' : 'all'}">${missed ? '重練錯題' : '全課練習'}</button></div>`;
+    const title = mode === 'missed' && queue.length === 0 ? ui.noMisses : ui.finished;
+    card.innerHTML = `<h3 tabindex="-1">${title}</h3><p>${ui.summary(completed, missed)}</p>
+      <div class="actions"><button type="button" class="primary" data-mode="${missed ? 'missed' : 'all'}">${missed ? ui.missed : ui.all}</button></div>`;
   } else {
-    const {topic, options, correct, prompt, explanation, number, page, code} = question;
+    const {topic, options, correct, prompt, explanation, number, page, code} = localizedQuestion(question);
+    const topicName = isEnglish ? topic.english : topic.title;
+    const recap = isEnglish ? englishRecaps[topic.id - 1] : topic.recap;
     const slides = number ? [topic.slides[0] + '#page=' + page] : topic.slides;
     const result = selected === null ? '' : records[question.id];
-    card.innerHTML = `<p class="meta">${number ? '期中考第 ' + number + ' 題 · ' : ''}${topic.title} · ${index + 1} / ${queue.length}</p>
+    card.innerHTML = `<p class="meta">${number ? ui.exam(number) + ' · ' : ''}${escapeHtml(topicName)} · ${index + 1} / ${queue.length}</p>
       <h3 tabindex="-1">${escapeHtml(prompt)}</h3>
       ${code ? `<pre class="question-code"><code>${escapeHtml(code)}</code></pre>` : ''}
       <div class="options">${options.map((option, i) => {
@@ -108,12 +141,12 @@ function render(moveFocus = false) {
         return `<button type="button" class="option ${style}" data-answer="${letter}" ${result ? 'disabled' : ''}><span class="key">${letter}</span><span>${escapeHtml(option)}</span></button>`;
       }).join('')}</div>
       ${result ? `<div class="feedback" data-result="${result}" tabindex="-1">
-        <strong>${result === 'correct' ? '答對了' : selected === 'skip' ? '這題已加入錯題' : '再看一下這個觀念'}</strong>
-        ${result === 'wrong' ? `<p>正確答案是 ${escapeHtml(correct)}。</p>` : ''}<p>${escapeHtml(explanation)}</p>
+        <strong>${result === 'correct' ? ui.right : selected === 'skip' ? ui.skipped : ui.wrong}</strong>
+        ${result === 'wrong' ? `<p>${escapeHtml(ui.solution(correct))}</p>` : ''}<p>${escapeHtml(explanation)}</p>
       </div>` : ''}
-      <div class="actions">${result ? `<button type="button" class="primary" data-next>${index + 1 === queue.length ? '完成本輪' : '下一題'}</button>` : '<button type="button" class="secondary" data-answer="skip">我不確定，顯示解析</button>'}</div>
-      <details><summary>觀念速覽與講義</summary><p>${topic.recap}</p>
-        ${slides.map((url, i) => `<a href="${url}" target="_blank" rel="noopener">講義 PDF${page ? ' · 第 ' + page + ' 頁' : slides.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}
+      <div class="actions">${result ? `<button type="button" class="primary" data-next>${index + 1 === queue.length ? ui.finish : ui.next}</button>` : `<button type="button" class="secondary" data-answer="skip">${ui.skip}</button>`}</div>
+      <details><summary>${ui.review}</summary><p>${escapeHtml(recap)}</p>
+        ${slides.map((url, i) => `<a href="${url}" target="_blank" rel="noopener">${ui.slides}${page ? ' · ' + ui.page(page) : slides.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}
       </details>`;
   }
   if (moveFocus) (card.querySelector('.feedback') || card.querySelector('h3')).focus();
@@ -122,11 +155,16 @@ function render(moveFocus = false) {
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.language && button.dataset.language !== language) {
+    language = button.dataset.language;
+    try { localStorage.setItem(languageKey, language); } catch { /* The current selection still works. */ }
+    render();
+  }
   if (button.dataset.mode) start(button.dataset.mode);
   if (button.dataset.answer) answer(button.dataset.answer);
   if (button.hasAttribute('data-next')) next();
 });
-if (location.search === '?mode=midterm' && state.mode !== 'midterm') {
+if (new URLSearchParams(location.search).get('mode') === 'midterm' && state.mode !== 'midterm') {
   start('midterm');
 } else {
   render();

@@ -55,3 +55,8 @@ details a{display:inline-block;margin-right:14px}
 .topic small{grid-column:1/-1;color:var(--muted);font: .76rem ui-monospace,monospace}
 @media(max-width:650px){.workspace{grid-template-columns:1fr}.topics{max-height:330px}.diagram{display:none}.hero{min-height:0}.topbar{font-size:.71rem}}
 .question-code{max-width:100%;overflow:auto;padding:14px;background:#101f1e;border:1px solid var(--line);border-radius:8px;color:#e8f4ed;font: .875rem/1.6 ui-monospace,monospace}
+.top-controls{display:flex;align-items:center;gap:14px}
+.language{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}
+.language button{border:0;border-radius:5px;padding:5px 9px;background:transparent;color:var(--muted);font:600 .875rem system-ui,sans-serif}
+.language [aria-pressed=true]{background:var(--lime);color:#17271a}
+@media(max-width:490px){.top-controls #course{display:none}}
