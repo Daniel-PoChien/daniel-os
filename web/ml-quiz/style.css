@@ -54,3 +54,4 @@ details a{display:inline-block;margin-right:14px}
 .topic span{font-size:.875rem;color:var(--muted)}
 .topic small{grid-column:1/-1;color:var(--muted);font: .76rem ui-monospace,monospace}
 @media(max-width:650px){.workspace{grid-template-columns:1fr}.topics{max-height:330px}.diagram{display:none}.hero{min-height:0}.topbar{font-size:.71rem}}
+.question-code{max-width:100%;overflow:auto;padding:14px;background:#101f1e;border:1px solid var(--line);border-radius:8px;color:#e8f4ed;font: .875rem/1.6 ui-monospace,monospace}
